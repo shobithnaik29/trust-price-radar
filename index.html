@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustPrice Radar — 24/7 Flipkart & Amazon SKU Intelligence for Indian D2C Brands</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js for Analytical Price Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- QRCode.js for Dynamic UPI QR Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            trust: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              600: '#2563EB',
+              700: '#1D4ED8',
+              900: '#0F172A',
+            },
+            savings: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#10B981',
+              600: '#059669',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* WhatsApp subtle wallpaper pattern */
+    .wa-bg {
+      background-color: #EFEAE2;
+      background-image: radial-gradient(#D5CEC2 0.75px, transparent 0.75px);
+      background-size: 14px 14px;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.4); opacity: 0; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .live-dot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #10B981;
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-700 to-blue-600 text-white font-extrabold text-sm flex items-center justify-center shadow-sm shrink-0 tracking-tight">
+          TP
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight">TrustPrice Radar</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              B2B D2C Edition
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">trustprice.in • Variant-Locked Marketplace Intelligence</p>
+        </div>
+      </div>
+
+      <!-- Center Live Engine Status Pill -->
+      <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+        <span class="relative w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+        <span>24/7 Amazon.in &amp; Flipkart Engine Active</span>
+        <span class="text-emerald-600/80 font-normal">• Last sync 2m ago</span>
+      </div>
+
+      <!-- Right Controls: SKU Slot Meter + Top-Up + Upgrade -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- SKU Slot Meter -->
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-1.5">
+          <div class="text-right">
+            <div class="flex items-center gap-1.5 justify-end">
+              <span id="plan-badge" class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">Growth</span>
+              <span id="sku-meter-text" class="text-xs sm:text-sm font-bold text-slate-900 tabular-nums">24 / 25 SKUs</span>
+            </div>
+            <div class="w-24 sm:w-28 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+              <div id="sku-meter-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 96%;"></div>
+            </div>
+          </div>
+          <button onclick="openCheckoutModal('topup')" title="Jio-Style Instant +1 SKU Booster" class="ml-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold transition shadow-sm whitespace-nowrap">
+            +1 SKU <span class="hidden sm:inline">(₹249)</span>
+          </button>
+        </div>
+
+        <!-- Scroll / Open Pricing -->
+        <button onclick="scrollToSection('pricing-section')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+          Plans &amp; Billing
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- Top Workspace Header + Quick Legal/Factual Assurance -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg mb-2">
+          <span>Workspace: Bombay Grooming &amp; Wellness Pvt. Ltd.</span>
+          <span class="text-blue-400">•</span>
+          <span>INR GST Billing</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Live Competitor SKU Radar
+        </h1>
+        <p class="text-sm text-slate-600 mt-1 max-w-2xl">
+          Zero tab-refreshing. Variant-locked tracking across <strong class="font-semibold text-slate-800">Amazon.in</strong> &amp; <strong class="font-semibold text-slate-800">Flipkart</strong> including bank/UPI checkout offers and stock-out gaps.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="simulateMidnightScan()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Run Live Crawl Now</span>
+        </button>
+        <button onclick="openCheckoutModal('pro')" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+          <span>Unlock 75 SKUs + Instant WhatsApp</span>
+          <span class="bg-blue-500 text-white text-[11px] px-1.5 py-0.5 rounded">Pro</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Tracked SKUs</span>
+          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">#</span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpi-active-skus" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">24</span>
+          <span id="kpi-limit-skus" class="text-xs font-medium text-slate-500 tabular-nums">of 25 slots used</span>
+        </div>
+        <p class="mt-2 text-xs text-emerald-700 font-medium flex items-center gap-1">
+          <span>100% variant-locked (ASIN &amp; FSN)</span>
+        </p>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overnight Rival Drops</span>
+          <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpi-drops-count" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">4</span>
+          <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">11 PM – 6 AM</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-600">Caught before 9:30 AM team standup</p>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Stock-Out Windows</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums">2 Rivals OOS</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-600">Raise margin or boost Sponsored Ads now</p>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Analyst Payroll Saved</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-sm">₹</span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpi-payroll-saved" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">₹25,000</span>
+          <span class="text-xs font-medium text-slate-500">/ month</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-600">vs. ₹30,000/mo manual catalog researcher</p>
+      </div>
+    </section>
+
+    <!-- 2. Add New Competitor SKU Bar (Variant-Locked) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>Add Exact Competitor SKU to Radar</span>
+            <span class="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">1 Slot = Amazon.in + Flipkart Dual-Lock</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Paste a marketplace URL or pick a preset Indian D2C SKU. Strict variant locking prevents mixing 250g vs 1kg or 4GB vs 8GB.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="loadPreset('boult')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition">+ Boult Z40</button>
+          <button type="button" onclick="loadPreset('nakpro')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition">+ Nakpro 1kg Whey</button>
+          <button type="button" onclick="loadPreset('atomberg')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition">+ Atomberg Fan</button>
+        </div>
+      </div>
+
+      <form id="add-sku-form" onsubmit="handleAddSku(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-5">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Flipkart / Amazon URL or Product Name</label>
+          <input id="input-product-url" type="text" required placeholder="https://www.amazon.in/dp/B0D9... or Product Title" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Strict Variant Lock (RAM / Size / Color)</label>
+          <select id="input-variant-lock" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="100ml • Pack of 1 (Charcoal)">100ml • Pack of 1 (Charcoal)</option>
+            <option value="1kg Pouch • Chocolate Flavor">1kg Pouch • Chocolate Flavor</option>
+            <option value="60H Playtime • Blue (V5.3)">60H Playtime • Blue (V5.3)</option>
+            <option value="1200mm • Matt White (BLDC)">1200mm • Matt White (BLDC)</option>
+            <option value="8GB RAM + 128GB • Midnight">8GB RAM + 128GB • Midnight</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Your Benchmark (₹)</label>
+          <input id="input-your-price" type="number" min="49" required placeholder="e.g. 349" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div class="md:col-span-2 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>Lock &amp; Track</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. Multi-SKU Competitor Comparison Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Your SKU vs. Competitor Live Price Matrix</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Factual public listing data &amp; checkout bank-offer detection. Click any row to load its 7D/30D price curve.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="category-filter" onchange="renderSkuTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none">
+            <option value="ALL">All Categories (4 Key Pairs)</option>
+            <option value="Grooming">Personal Care &amp; Grooming</option>
+            <option value="Audio">Budget Audio &amp; Wearables</option>
+            <option value="Nutrition">Whey &amp; Supplements</option>
+            <option value="Appliances">Smart Home Appliances</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-4">Your Brand SKU vs. Rival SKU</th>
+              <th class="py-3.5 px-4">Locked Variant</th>
+              <th class="py-3.5 px-4 text-right">Your Price</th>
+              <th class="py-3.5 px-4 text-right">Rival Amazon.in</th>
+              <th class="py-3.5 px-4 text-right">Rival Flipkart</th>
+              <th class="py-3.5 px-4 text-right">Effective Bank/UPI</th>
+              <th class="py-3.5 px-4 text-center">24h Delta</th>
+              <th class="py-3.5 px-4 text-center">Stock</th>
+              <th class="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sku-table-body" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Analytical Price History Chart + Live WhatsApp Instant Alert Simulator -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      
+      <!-- Left 7 Cols: Analytical Price History Chart -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-bold">VARIANT-LOCKED GRAPH</span>
+                <span id="chart-variant-badge" class="text-xs font-medium text-slate-500">100ml • Pack of 1</span>
+              </div>
+              <h3 id="chart-title" class="text-base sm:text-lg font-bold text-slate-900 mt-1">
+                Bombay Shaving Co. vs. Beardo Charcoal Face Wash
+              </h3>
+            </div>
+            <!-- Timeframe Switcher -->
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+              <button id="btn-7d" onclick="setChartRange('7D')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">7 Days</button>
+              <button id="btn-30d" onclick="setChartRange('30D')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">30 Days</button>
+            </div>
+          </div>
+
+          <!-- Legend & Insight Strip -->
+          <div class="grid grid-cols-3 gap-2 my-4 bg-slate-50 rounded-xl p-3 border border-slate-200/70 text-xs">
+            <div>
+              <span class="text-slate-500 block">Your Floor Price</span>
+              <span id="chart-stat-yours" class="font-bold text-slate-900 text-sm tabular-nums">₹299</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Rival Lowest (Effective)</span>
+              <span id="chart-stat-rival-low" class="font-bold text-rose-600 text-sm tabular-nums">₹239 (-20%)</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Undercut Window</span>
+              <span id="chart-stat-window" class="font-bold text-blue-700 text-sm tabular-nums">02:14 AM – 08:30 AM</span>
+            </div>
+          </div>
+
+          <!-- Responsive Chart Canvas -->
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="priceComparisonChart"></canvas>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 mt-3 pt-3 border-t border-slate-100">
+          Neutral factual telemetry: Dashed green line reflects effective checkout price after SBI/HDFC instant bank coupon detection.
+        </p>
+      </div>
+
+      <!-- Right 5 Cols: Live WhatsApp Business Alert Simulator -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-white shadow">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm">TrustPrice Radar Alerts</span>
+                <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+              </div>
+              <span class="text-[11px] text-slate-300">WhatsApp Business API • Pro Instant Ping</span>
+            </div>
+          </div>
+          <button onclick="triggerLiveWhatsAppPing()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition shadow-sm">
+            Test Live Ping
+          </button>
+        </div>
+
+        <!-- WhatsApp Message Feed -->
+        <div id="whatsapp-feed" class="flex-1 wa-bg p-4 space-y-3 overflow-y-auto max-h-96">
+          <!-- Initial Realistic 2:14 AM Undercut Alert -->
+          <div class="bg-white rounded-2xl rounded-tl-none p-3.5 shadow-sm border border-slate-200/80 max-w-[92%]">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">🚨 Midnight Undercut Alert</span>
+              <span class="text-[10px] text-slate-400 tabular-nums">02:14 AM</span>
+            </div>
+            <p class="text-xs text-slate-800 leading-relaxed">
+              <strong>Rival SKU:</strong> Beardo Activated Charcoal Face Wash<br/>
+              <strong>Variant:</strong> <span class="bg-slate-100 px-1.5 py-0.5 rounded font-medium">100ml • Pack of 1</span><br/>
+              <strong>Marketplace:</strong> Flipkart (FSN: FCWG89K2)<br/>
+              <strong>Price Change:</strong> <span class="line-through text-slate-400">₹299</span> → <strong class="text-emerald-700">₹249</strong> (<strong>₹239</strong> w/ Axis Card)<br/>
+              <strong>Your Listing:</strong> ₹299 (You are now ₹60 higher)
+            </p>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span class="text-blue-600 font-semibold">View Live Listing →</span>
+              <span class="text-slate-400">TrustPrice Radar</span>
+            </div>
+          </div>
+
+          <!-- Second Realistic Stock-Out Alert -->
+          <div class="bg-white rounded-2xl rounded-tl-none p-3.5 shadow-sm border border-slate-200/80 max-w-[92%]">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">⚡ Competitor Stock-Out</span>
+              <span class="text-[10px] text-slate-400 tabular-nums">06:48 AM</span>
+            </div>
+            <p class="text-xs text-slate-800 leading-relaxed">
+              <strong>Rival SKU:</strong> Nakpro Perform Whey Protein<br/>
+              <strong>Variant:</strong> <span class="bg-slate-100 px-1.5 py-0.5 rounded font-medium">1kg • Chocolate</span><br/>
+              <strong>Status:</strong> <strong class="text-rose-600">Currently Unavailable</strong> on Amazon.in<br/>
+              <strong>Opportunity:</strong> Your 1kg SKU is In Stock at ₹1,549. Ideal window to restore full margin.
+            </p>
+            <div class="mt-2 text-right text-[10px] text-slate-400 tabular-nums">06:48 AM ✓✓</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Transparent B2B Pricing & Jio-Style 1-SKU Booster Calculator -->
+    <section id="pricing-section" class="pt-4 space-y-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold uppercase tracking-wider">
+          Simple Pure-B2B Pricing • Zero Sales Calls
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tracking-tight">
+          75% Cheaper Than One Junior Analyst
+        </h2>
+        <p class="text-sm text-slate-600 mt-1.5">
+          Pay cleanly in INR via Dynamic UPI QR with instant AI UTR verification &amp; GST invoice. Unlimited comparisons on every plan.
+        </p>
+      </div>
+
+      <!-- Two Core B2B Tiers + Jio-Style Add-on -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        
+        <!-- Tier 1: Growth (₹5,000/mo) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold text-slate-900">B2B Growth</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Emerging D2C</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Replaces daily Google Sheet copy-pasting for core catalogs.</p>
+            <div class="mt-5 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold text-slate-900 tabular-nums">₹5,000</span>
+              <span class="text-sm text-slate-500 font-medium">/ month</span>
+            </div>
+            <p class="text-[11px] text-emerald-700 font-semibold mt-1">Effective ₹200 / tracked SKU slot</p>
+
+            <ul class="mt-6 space-y-3 text-sm text-slate-700">
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Up to <strong>25 exact variant-locked SKUs</strong> (Amazon + Flipkart)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span><strong>Unlimited</strong> side-by-side comparison graphs</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Every 6-hour sync + 7:00 AM daily email &amp; CSV digest</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Jio-style <strong>₹249/mo</strong> instant 1-SKU top-ups anytime</span>
+              </li>
+            </ul>
+          </div>
+
+          <button onclick="openCheckoutModal('growth')" class="mt-8 w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition shadow-sm">
+            Subscribe Growth • ₹5,000
+          </button>
+        </div>
+
+        <!-- Tier 2: Pro (₹8,000/mo) -->
+        <div class="bg-white rounded-2xl border-2 border-blue-600 p-6 shadow-md flex flex-col justify-between relative">
+          <div class="absolute -top-3.5 left-6 px-3 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+            Most Popular • 3X SKU Capacity
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold text-slate-900">B2B Pro</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">High-Velocity Brands</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Real-time festival &amp; midnight undercut defense via WhatsApp.</p>
+            <div class="mt-5 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold text-slate-900 tabular-nums">₹8,000</span>
+              <span class="text-sm text-slate-500 font-medium">/ month</span>
+            </div>
+            <p class="text-[11px] text-blue-700 font-semibold mt-1">Effective ₹106 / tracked SKU slot (vs ₹34k on Prisync)</p>
+
+            <ul class="mt-6 space-y-3 text-sm text-slate-700">
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Up to <strong>75 exact variant-locked SKUs</strong></span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span><strong>Instant WhatsApp alerts</strong> on rival price drops &amp; sale spikes</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span><strong>Competitor Stock-Out &amp; Buy-Box</strong> instant pings</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Bank/UPI offer scraping + Offline dealer MAP violation logs</span>
+              </li>
+            </ul>
+          </div>
+
+          <button onclick="openCheckoutModal('pro')" class="mt-8 w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition shadow-sm">
+            Subscribe Pro • ₹8,000
+          </button>
+        </div>
+
+        <!-- Tier 3: Interactive Jio-Style 1-SKU Top-Up Simulator -->
+        <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Jio-Style Top-Up Mechanic
+              </span>
+              <span class="text-xs text-slate-400">₹249 / SKU</span>
+            </div>
+            <h3 class="text-lg font-bold mt-3">Launched a New SKU Mid-Month?</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Just like adding a ₹19 data pack when your daily quota hits zero—unlock 1 extra SKU slot instantly without upgrading plans until it makes mathematical sense.
+            </p>
+
+            <!-- Interactive Slider -->
+            <div class="mt-5 bg-slate-800/90 rounded-xl p-4 border border-slate-700">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="text-slate-300 font-medium">Growth Base (25) + Extra Top-Ups:</span>
+                <span id="sim-extra-count" class="font-bold text-emerald-400 tabular-nums">+1 SKU (26 Total)</span>
+              </div>
+              <input id="topup-slider" type="range" min="1" max="15" value="1" oninput="updateTopupSimulator(this.value)" class="w-full accent-emerald-500 cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1 tabular-nums">
+                <span>+1 SKU</span>
+                <span>+6 SKUs</span>
+                <span>+12 SKUs (Tipping Point)</span>
+                <span>+15</span>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-700 flex items-baseline justify-between">
+                <span class="text-xs text-slate-400">Monthly Total:</span>
+                <span id="sim-total-bill" class="text-2xl font-extrabold text-white tabular-nums">₹5,249 <span class="text-xs font-normal text-slate-400">/mo</span></span>
+              </div>
+
+              <!-- Smart Auto-Upgrade Nudge at +12 SKUs (₹7,988 vs ₹8,000 Pro) -->
+              <div id="pro-nudge-box" class="hidden mt-3 p-2.5 rounded-lg bg-blue-600/30 border border-blue-400/40 text-xs text-blue-100">
+                💡 <strong>Smart Upgrade Nudge:</strong> At 37 SKUs you're paying <strong>₹7,988</strong>. Switch to <strong>Pro (₹8,000)</strong> for <strong>75 SKUs + Instant WhatsApp Alerts</strong> for just ₹12 more!
+              </div>
+            </div>
+          </div>
+
+          <button onclick="openCheckoutModal('topup')" class="mt-6 w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow-sm">
+            Add +1 SKU Top-Up • ₹249
+          </button>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Factual Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800">TrustPrice Radar</span>
+        <span>•</span>
+        <span>Built in India for Indian D2C Brands &amp; Marketplace Sellers</span>
+      </div>
+      <p class="text-center sm:text-right">
+        Aggregates publicly displayed retail price &amp; availability facts across Amazon.in &amp; Flipkart. DPDP &amp; Copyright compliant.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- ZERO-GATEWAY DYNAMIC UPI QR + AI UTR VERIFICATION MODAL               -->
+  <!-- ===================================================================== -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Zero-Gateway Direct UPI Checkout</span>
+          <h3 id="modal-plan-title" class="text-lg font-bold">TrustPrice Radar — B2B Pro (75 SKUs)</h3>
+        </div>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-lg font-bold">
+          &times;
+        </button>
+      </div>
+
+      <!-- Modal Body: 2-Step Verification Flow -->
+      <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        
+        <!-- Step 1: Dynamic Scannable UPI QR -->
+        <div class="md:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-col items-center text-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
+            Step 1 • Scan &amp; Pay
+          </span>
+          <div class="mt-3 text-2xl font-extrabold text-slate-900 tabular-nums" id="modal-amount-display">₹8,000</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Order ID: <strong id="modal-order-id" class="text-slate-800 font-mono">TPR-ORD-8492</strong></p>
+
+          <!-- QR Code Mount Point -->
+          <div class="my-3 p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+            <div id="upi-qr-container" class="w-40 h-40 flex items-center justify-center"></div>
+          </div>
+
+          <p class="text-[11px] text-slate-600 font-medium">Scan with GPay, PhonePe, Paytm or BHIM</p>
+
+          <!-- Copyable UPI ID -->
+          <div class="mt-3 w-full flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <span class="font-mono text-slate-800 truncate" id="upi-id-text">trustprice@upi</span>
+            <button type="button" onclick="copyUpiId()" class="text-blue-600 hover:text-blue-700 font-semibold ml-2 shrink-0">Copy</button>
+          </div>
+        </div>
+
+        <!-- Step 2: AI Receipt & UTR Bank Cross-Match -->
+        <div class="md:col-span-7 flex flex-col justify-between space-y-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Step 2 • AI Receipt &amp; UTR Verification
+            </span>
+            <h4 class="text-base font-bold text-slate-900 mt-2">Upload Payment Screenshot</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Our Vision AI extracts your <strong>12-digit UTR number</strong>, checks for duplicate receipts, and cross-matches your incoming bank credit alert before unlocking SKU slots.
+            </p>
+
+            <!-- Drag & Drop / File Upload Zone -->
+            <label for="receipt-file-input" class="mt-3 border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 hover:bg-blue-50/30 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+              <svg class="w-7 h-7 text-blue-600 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span id="upload-label-text" class="text-xs font-semibold text-slate-800">Drop GPay / PhonePe receipt PNG/JPG or click to browse</span>
+              <span class="text-[11px] text-slate-400 mt-0.5">Instant 12-digit UTR OCR + Bank Alert Match</span>
+              <input id="receipt-file-input" type="file" accept="image/*" class="hidden" onchange="handleReceiptFileSelected(event)" />
+            </label>
+          </div>
+
+          <!-- Live AI Verification Pipeline Output Box -->
+          <div id="ai-verification-console" class="bg-slate-900 text-slate-200 rounded-xl p-3.5 text-xs font-mono space-y-1.5">
+            <div class="text-slate-400">// AI Payment Guard Ready</div>
+            <div id="ai-step-1" class="text-slate-400">1. Waiting for UPI receipt or live demo trigger...</div>
+            <div id="ai-step-2" class="text-slate-500">2. 12-Digit UTR Deduplication Check: Pending</div>
+            <div id="ai-step-3" class="text-slate-500">3. Bank Credit SMS/Email Cross-Match: Pending</div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <button id="btn-simulate-ai" type="button" onclick="runAiPaymentVerification()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm transition">
+              Simulate AI OCR + Bank Credit Match
+            </button>
+            <button type="button" onclick="closeCheckoutModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition">
+              Cancel
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & MOCK TELEMETRY                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // Application State
+    let currentPlan = 'growth'; // 'growth' | 'pro'
+    let activeSkusCount = 24;
+    let maxSkuSlots = 25;
+    let selectedCheckoutType = 'pro';
+    let currentChartRange = '7D';
+    let selectedRowIndex = 0;
+    let priceChartInstance = null;
+
+    // Curated Indian D2C Competitor SKU Dataset
+    const skuDataset = [
+      {
+        id: 'SKU-101',
+        category: 'Grooming',
+        yourBrand: 'Bombay Shaving Co. Charcoal Face Wash',
+        rivalBrand: 'Beardo Activated Charcoal Face Wash',
+        variant: '100ml • Pack of 1',
+        yourPrice: 299,
+        amazonPrice: 279,
+        flipkartPrice: 249,
+        effectiveBankPrice: 239,
+        bankNote: 'Axis 10% Instant',
+        delta24h: -50,
+        stock: 'In Stock',
+        window: '02:14 AM – 08:30 AM',
+        history7D: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          yours: [299, 299, 299, 299, 299, 299, 299],
+          rivalSticker: [299, 299, 289, 299, 279, 249, 249],
+          rivalEffective: [285, 285, 275, 285, 265, 239, 239]
+        },
+        history30D: {
+          labels: ['W1', 'W2', 'Sale Wk', 'W4', 'Today'],
+          yours: [299, 299, 279, 299, 299],
+          rivalSticker: [299, 295, 229, 289, 249],
+          rivalEffective: [285, 280, 210, 275, 239]
+        }
+      },
+      {
+        id: 'SKU-102',
+        category: 'Audio',
+        yourBrand: 'Hammer Pulse TWS Earbuds',
+        rivalBrand: 'Boult Z40 Wireless Earbuds',
+        variant: '60H Playtime • Blue (V5.3)',
+        yourPrice: 1299,
+        amazonPrice: 1199,
+        flipkartPrice: 1099,
+        effectiveBankPrice: 999,
+        bankNote: 'SBI Card ₹100 Off',
+        delta24h: -200,
+        stock: 'In Stock',
+        window: '11:45 PM – 07:00 AM',
+        history7D: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          yours: [1299, 1299, 1299, 1299, 1299, 1299, 1299],
+          rivalSticker: [1299, 1299, 1249, 1249, 1199, 1099, 1099],
+          rivalEffective: [1199, 1199, 1149, 1149, 1099, 999, 999]
+        },
+        history30D: {
+          labels: ['W1', 'W2', 'Payday', 'W4', 'Today'],
+          yours: [1299, 1299, 1199, 1299, 1299],
+          rivalSticker: [1399, 1299, 999, 1249, 1099],
+          rivalEffective: [1299, 1199, 899, 1149, 999]
+        }
+      },
+      {
+        id: 'SKU-103',
+        category: 'Nutrition',
+        yourBrand: 'Avvatar Whey Protein Concentrate',
+        rivalBrand: 'Nakpro Perform Whey Protein',
+        variant: '1kg Pouch • Chocolate Flavor',
+        yourPrice: 1549,
+        amazonPrice: null,
+        flipkartPrice: 1499,
+        effectiveBankPrice: 1424,
+        bankNote: 'HDFC 5% Cashback',
+        delta24h: 0,
+        stock: 'Amazon OOS',
+        window: 'Rival OOS on Amazon',
+        history7D: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          yours: [1549, 1549, 1549, 1549, 1549, 1549, 1549],
+          rivalSticker: [1499, 1499, 1499, 1479, 1499, 1499, 1499],
+          rivalEffective: [1424, 1424, 1424, 1405, 1424, 1424, 1424]
+        },
+        history30D: {
+          labels: ['W1', 'W2', 'W3', 'W4', 'Today'],
+          yours: [1599, 1549, 1549, 1549, 1549],
+          rivalSticker: [1549, 1529, 1499, 1499, 1499],
+          rivalEffective: [1470, 1450, 1424, 1424, 1424]
+        }
+      },
+      {
+        id: 'SKU-104',
+        category: 'Appliances',
+        yourBrand: 'Orient Ecotech Prime BLDC Fan',
+        rivalBrand: 'Atomberg Renesa 1200mm BLDC',
+        variant: '1200mm • Matt White (BLDC)',
+        yourPrice: 3499,
+        amazonPrice: 3680,
+        flipkartPrice: 3599,
+        effectiveBankPrice: 3399,
+        bankNote: 'ICICI ₹200 Coupon',
+        delta24h: -100,
+        stock: 'In Stock',
+        window: '01:20 AM – 06:15 AM',
+        history7D: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          yours: [3499, 3499, 3499, 3499, 3499, 3499, 3499],
+          rivalSticker: [3699, 3699, 3680, 3680, 3649, 3599, 3599],
+          rivalEffective: [3499, 3499, 3480, 3480, 3449, 3399, 3399]
+        },
+        history30D: {
+          labels: ['W1', 'W2', 'W3', 'W4', 'Today'],
+          yours: [3599, 3499, 3499, 3499, 3499],
+          rivalSticker: [3799, 3699, 3499, 3680, 3599],
+          rivalEffective: [3599, 3499, 3299, 3480, 3399]
+        }
+      }
+    ];
+
+    // Toast Helper (Never uses alert())
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        warning: 'bg-amber-900 text-white border-amber-700'
+      };
+      toast.className = `pointer-events-auto rounded-xl border p-3.5 shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold">${title}</p>
+            <p class="text-[11px] opacity-90 mt-0.5 leading-snug">${message}</p>
+          </div>
+          <button onclick="this.parentElement.parentElement.remove()" class="text-xs opacity-70 hover:opacity-100 font-bold">&times;</button>
+        </div>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // Update Top Nav & KPI Slot Meters
+    function updateSlotMeters() {
+      const pct = Math.min(100, Math.round((activeSkusCount / maxSkuSlots) * 100));
+      document.getElementById('sku-meter-text').textContent = `${activeSkusCount} / ${maxSkuSlots} SKUs`;
+      const bar = document.getElementById('sku-meter-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${pct >= 90 ? 'bg-amber-500' : 'bg-blue-600'}`;
+
+      document.getElementById('kpi-active-skus').textContent = activeSkusCount;
+      document.getElementById('kpi-limit-skus').textContent = `of ${maxSkuSlots} slots used`;
+
+      const badge = document.getElementById('plan-badge');
+      badge.textContent = currentPlan === 'pro' ? 'Pro' : 'Growth';
+      badge.className = currentPlan === 'pro'
+        ? 'text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800'
+        : 'text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-100 text-blue-700';
+
+      document.getElementById('kpi-payroll-saved').textContent = currentPlan === 'pro' ? '₹22,000' : '₹25,000';
+    }
+
+    // Render Multi-SKU Competitor Table
+    function renderSkuTable() {
+      const filter = document.getElementById('category-filter').value;
+      const tbody = document.getElementById('sku-table-body');
+      tbody.innerHTML = '';
+
+      skuDataset.forEach((item, idx) => {
+        if (filter !== 'ALL' && item.category !== filter) return;
+
+        const isSelected = idx === selectedRowIndex;
+        const isUndercut = item.effectiveBankPrice < item.yourPrice;
+        const tr = document.createElement('tr');
+        tr.className = `cursor-pointer transition ${isSelected ? 'bg-blue-50/60' : 'hover:bg-slate-50'}`;
+        tr.onclick = () => selectSkuForChart(idx);
+
+        tr.innerHTML = `
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${item.yourBrand}</div>
+            <div class="text-xs text-slate-500 mt-0.5">vs. <span class="font-medium text-slate-700">${item.rivalBrand}</span></div>
+          </td>
+          <td class="py-3.5 px-4">
+            <span class="inline-flex items-center px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+              ${item.variant}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-right font-bold text-slate-900 tabular-nums">
+            ₹${item.yourPrice.toLocaleString('en-IN')}
+          </td>
+          <td class="py-3.5 px-4 text-right tabular-nums text-slate-700">
+            ${item.amazonPrice ? `₹${item.amazonPrice.toLocaleString('en-IN')}` : '<span class="text-xs text-rose-600 font-semibold">OOS</span>'}
+          </td>
+          <td class="py-3.5 px-4 text-right tabular-nums text-slate-700">
+            ${item.flipkartPrice ? `₹${item.flipkartPrice.toLocaleString('en-IN')}` : '<span class="text-xs text-rose-600 font-semibold">OOS</span>'}
+          </td>
+          <td class="py-3.5 px-4 text-right">
+            <div class="font-extrabold tabular-nums ${isUndercut ? 'text-rose-600' : 'text-emerald-700'}">
+              ₹${item.effectiveBankPrice.toLocaleString('en-IN')}
+            </div>
+            <div class="text-[10px] text-slate-500">${item.bankNote}</div>
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            ${item.delta24h < 0
+              ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 tabular-nums">▼ ₹${Math.abs(item.delta24h)}</span>`
+              : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 tabular-nums">0%</span>`
+            }
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${item.stock.includes('OOS') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">
+              ${item.stock}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+            <button onclick="selectSkuForChart(${idx})" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-blue-700 text-xs font-semibold transition mr-1">
+              Chart
+            </button>
+            <button onclick="pushSkuAlertToWhatsApp(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition">
+              WA Ping
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Select SKU & Render Chart.js Graph
+    function selectSkuForChart(idx) {
+      selectedRowIndex = idx;
+      renderSkuTable();
+      renderPriceChart();
+    }
+
+    function setChartRange(range) {
+      currentChartRange = range;
+      const btn7 = document.getElementById('btn-7d');
+      const btn30 = document.getElementById('btn-30d');
+      if (range === '7D') {
+        btn7.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        btn30.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btn30.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        btn7.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+      renderPriceChart();
+    }
+
+    function renderPriceChart() {
+      const item = skuDataset[selectedRowIndex] || skuDataset[0];
+      const series = currentChartRange === '7D' ? item.history7D : item.history30D;
+
+      document.getElementById('chart-title').textContent = `${item.yourBrand} vs. ${item.rivalBrand}`;
+      document.getElementById('chart-variant-badge').textContent = item.variant;
+      document.getElementById('chart-stat-yours').textContent = `₹${item.yourPrice.toLocaleString('en-IN')}`;
+
+      const diffPct = Math.round(((item.effectiveBankPrice - item.yourPrice) / item.yourPrice) * 100);
+      document.getElementById('chart-stat-rival-low').textContent = `₹${item.effectiveBankPrice.toLocaleString('en-IN')} (${diffPct}%)`;
+      document.getElementById('chart-stat-window').textContent = item.window;
+
+      const ctx = document.getElementById('priceComparisonChart').getContext('2d');
+      if (priceChartInstance) {
+        priceChartInstance.destroy();
+      }
+
+      priceChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: series.labels,
+          datasets: [
+            {
+              label: 'Your Brand Price (₹)',
+              data: series.yours,
+              borderColor: '#1D4ED8',
+              backgroundColor: 'rgba(29, 78, 216, 0.08)',
+              borderWidth: 2.5,
+              tension: 0.25,
+              pointRadius: 3.5
+            },
+            {
+              label: 'Rival Listed Price (₹)',
+              data: series.rivalSticker,
+              borderColor: '#64748B',
+              borderWidth: 2,
+              tension: 0.25,
+              pointRadius: 3
+            },
+            {
+              label: 'Rival Effective Bank/UPI Offer (₹)',
+              data: series.rivalEffective,
+              borderColor: '#059669',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              borderDash: [5, 4],
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                font: { family: 'Inter', size: 11, weight: '600' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ₹${ctx.parsed.y.toLocaleString('en-IN')}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              grid: { color: '#F1F5F9' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                callback: (val) => '₹' + val.toLocaleString('en-IN')
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Add New Competitor SKU with Slot Cap Guardrail
+    function loadPreset(key) {
+      const presets = {
+        boult: {
+          url: 'https://www.flipkart.com/boult-z40-60h-battery/p/itm92a1',
+          variant: '60H Playtime • Blue (V5.3)',
+          price: 1299
+        },
+        nakpro: {
+          url: 'https://www.amazon.in/dp/B08NAKPRO1KG',
+          variant: '1kg Pouch • Chocolate Flavor',
+          price: 1549
+        },
+        atomberg: {
+          url: 'https://www.amazon.in/dp/B07ATOMBERG1200',
+          variant: '1200mm • Matt White (BLDC)',
+          price: 3499
+        }
+      };
+      const p = presets[key];
+      if (!p) return;
+      document.getElementById('input-product-url').value = p.url;
+      document.getElementById('input-variant-lock').value = p.variant;
+      document.getElementById('input-your-price').value = p.price;
+    }
+
+    function handleAddSku(e) {
+      e.preventDefault();
+      if (activeSkusCount >= maxSkuSlots) {
+        showToast(
+          'SKU Limit Reached (' + activeSkusCount + '/' + maxSkuSlots + ')',
+          'Use the Jio-style +1 SKU Booster (₹249) or upgrade to Pro (75 SKUs).',
+          'warning'
+        );
+        openCheckoutModal('topup');
+        return;
+      }
+
+      const rawUrl = document.getElementById('input-product-url').value.trim();
+      const variant = document.getElementById('input-variant-lock').value;
+      const yourPrice = parseInt(document.getElementById('input-your-price').value, 10) || 499;
+
+      const cleanTitle = rawUrl.startsWith('http')
+        ? 'Tracked Competitor Listing (' + rawUrl.replace(/^https?:\/\/(www\.)?/, '').slice(0, 24) + '...)'
+        : rawUrl;
+
+      const rivalFk = Math.max(49, Math.round(yourPrice * 0.92));
+      const rivalAmz = Math.max(49, Math.round(yourPrice * 0.95));
+      const effective = Math.max(49, rivalFk - 20);
+
+      skuDataset.unshift({
+        id: 'SKU-' + (105 + skuDataset.length),
+        category: 'Grooming',
+        yourBrand: 'Your D2C Catalog SKU',
+        rivalBrand: cleanTitle,
+        variant: variant,
+        yourPrice: yourPrice,
+        amazonPrice: rivalAmz,
+        flipkartPrice: rivalFk,
+        effectiveBankPrice: effective,
+        bankNote: 'UPI / Bank Promo',
+        delta24h: -(yourPrice - rivalFk),
+        stock: 'In Stock',
+        window: 'Just Locked • Live 24/7',
+        history7D: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          yours: Array(7).fill(yourPrice),
+          rivalSticker: [yourPrice, yourPrice, rivalAmz, rivalAmz, rivalFk, rivalFk, rivalFk],
+          rivalEffective: [yourPrice - 15, yourPrice - 15, rivalAmz - 20, rivalAmz - 20, effective, effective, effective]
+        },
+        history30D: {
+          labels: ['W1', 'W2', 'W3', 'W4', 'Today'],
+          yours: Array(5).fill(yourPrice),
+          rivalSticker: [yourPrice, rivalAmz, rivalFk, rivalAmz, rivalFk],
+          rivalEffective: [yourPrice - 20, rivalAmz - 20, effective, rivalAmz - 20, effective]
+        }
+      });
+
+      activeSkusCount += 1;
+      selectedRowIndex = 0;
+      updateSlotMeters();
+      renderSkuTable();
+      renderPriceChart();
+      document.getElementById('add-sku-form').reset();
+      showToast('Variant-Locked SKU Added', `Locked "${variant}" across Amazon.in & Flipkart.`, 'success');
+    }
+
+    // WhatsApp Business Alert Simulator
+    function pushSkuAlertToWhatsApp(idx) {
+      const item = skuDataset[idx];
+      if (!item) return;
+      appendWhatsAppBubble(
+        '🚨 Live Undercut Alert',
+        `<strong>Rival SKU:</strong> ${item.rivalBrand}<br/>
+         <strong>Variant:</strong> <span class="bg-slate-100 px-1.5 py-0.5 rounded font-medium">${item.variant}</span><br/>
+         <strong>Effective Price:</strong> <strong class="text-emerald-700">₹${item.effectiveBankPrice.toLocaleString('en-IN')}</strong> (${item.bankNote})<br/>
+         <strong>Your Listing:</strong> ₹${item.yourPrice.toLocaleString('en-IN')}`
+      );
+      showToast('WhatsApp Alert Dispatched', `Sent instant alert for ${item.rivalBrand}.`, 'success');
+    }
+
+    function triggerLiveWhatsAppPing() {
+      const randomIdx = Math.floor(Math.random() * skuDataset.length);
+      pushSkuAlertToWhatsApp(randomIdx);
+    }
+
+    function appendWhatsAppBubble(header, bodyHtml) {
+      const feed = document.getElementById('whatsapp-feed');
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const bubble = document.createElement('div');
+      bubble.className = 'bg-white rounded-2xl rounded-tl-none p-3.5 shadow-sm border border-emerald-200 max-w-[92%] animate-fade-in';
+      bubble.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">${header}</span>
+          <span class="text-[10px] text-slate-400 tabular-nums">${now}</span>
+        </div>
+        <p class="text-xs text-slate-800 leading-relaxed">${bodyHtml}</p>
+        <div class="mt-2 text-right text-[10px] text-emerald-600 font-semibold tabular-nums">${now} ✓✓ Delivered</div>
+      `;
+      feed.prepend(bubble);
+    }
+
+    function simulateMidnightScan() {
+      const dropsEl = document.getElementById('kpi-drops-count');
+      dropsEl.textContent = parseInt(dropsEl.textContent, 10) + 1;
+      triggerLiveWhatsAppPing();
+    }
+
+    // Jio-Style 1-SKU Top-Up Calculator
+    function updateTopupSimulator(val) {
+      const extra = parseInt(val, 10);
+      const totalSkus = 25 + extra;
+      const totalBill = 5000 + extra * 249;
+      document.getElementById('sim-extra-count').textContent = `+${extra} SKU${extra > 1 ? 's' : ''} (${totalSkus} Total)`;
+      document.getElementById('sim-total-bill').innerHTML = `₹${totalBill.toLocaleString('en-IN')} <span class="text-xs font-normal text-slate-400">/mo</span>`;
+
+      const nudge = document.getElementById('pro-nudge-box');
+      if (extra >= 12) {
+        nudge.classList.remove('hidden');
+      } else {
+        nudge.classList.add('hidden');
+      }
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =====================================================================
+    // ZERO-GATEWAY DYNAMIC UPI QR + AI UTR VERIFICATION MODAL
+    // =====================================================================
+    function openCheckoutModal(type) {
+      selectedCheckoutType = type;
+      const modal = document.getElementById('checkout-modal');
+      const titleEl = document.getElementById('modal-plan-title');
+      const amountEl = document.getElementById('modal-amount-display');
+      const orderIdEl = document.getElementById('modal-order-id');
+
+      let amount = 8000;
+      let label = 'TrustPrice Radar — B2B Pro (75 SKUs)';
+      if (type === 'growth') {
+        amount = 5000;
+        label = 'TrustPrice Radar — B2B Growth (25 SKUs)';
+      } else if (type === 'topup') {
+        amount = 249;
+        label = 'Jio-Style +1 SKU Booster Add-On';
+      }
+
+      const orderId = 'TPR-ORD-' + Math.floor(1000 + Math.random() * 9000);
+      titleEl.textContent = label;
+      amountEl.textContent = `₹${amount.toLocaleString('en-IN')}`;
+      orderIdEl.textContent = orderId;
+
+      // Reset AI Verification Console
+      document.getElementById('upload-label-text').textContent = 'Drop GPay / PhonePe receipt PNG/JPG or click to browse';
+      document.getElementById('ai-step-1').className = 'text-slate-400';
+      document.getElementById('ai-step-1').textContent = '1. Waiting for UPI receipt or live demo trigger...';
+      document.getElementById('ai-step-2').className = 'text-slate-500';
+      document.getElementById('ai-step-2').textContent = '2. 12-Digit UTR Deduplication Check: Pending';
+      document.getElementById('ai-step-3').className = 'text-slate-500';
+      document.getElementById('ai-step-3').textContent = '3. Bank Credit SMS/Email Cross-Match: Pending';
+
+      // Generate Dynamic Scannable UPI QR Code
+      const qrContainer = document.getElementById('upi-qr-container');
+      qrContainer.innerHTML = '';
+      const upiUri = `upi://pay?pa=trustprice@upi&pn=TrustPrice%20Radar&am=${amount}&cu=INR&tn=${orderId}`;
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: upiUri,
+          width: 152,
+          height: 152,
+          colorDark: '#0F172A',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCheckoutModal() {
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyUpiId() {
+      const text = document.getElementById('upi-id-text').textContent;
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('UPI ID Copied', 'trustprice@upi copied to clipboard.', 'info');
+    }
+
+    function handleReceiptFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('upload-label-text').textContent = `Selected: ${file.name}`;
+      runAiPaymentVerification();
+    }
+
+    function runAiPaymentVerification() {
+      const s1 = document.getElementById('ai-step-1');
+      const s2 = document.getElementById('ai-step-2');
+      const s3 = document.getElementById('ai-step-3');
+      const fakeUtr = '6348' + Math.floor(10000000 + Math.random() * 89999999);
+
+      s1.className = 'text-blue-400 font-semibold';
+      s1.textContent = `1. Vision AI OCR extracted UTR: ${fakeUtr} ✓`;
+
+      setTimeout(() => {
+        s2.className = 'text-amber-300 font-semibold';
+        s2.textContent = `2. UTR ${fakeUtr} unique (zero replay fraud) ✓`;
+      }, 650);
+
+      setTimeout(() => {
+        s3.className = 'text-emerald-400 font-bold';
+        s3.textContent = `3. Bank Credit Alert matched! Activating slots... ✓`;
+      }, 1300);
+
+      setTimeout(() => {
+        if (selectedCheckoutType === 'pro') {
+          currentPlan = 'pro';
+          maxSkuSlots = 75;
+          showToast('B2B Pro Activated (75 SKUs)', `UTR ${fakeUtr} verified via bank credit match. GST invoice emailed.`, 'success');
+        } else if (selectedCheckoutType === 'growth') {
+          currentPlan = 'growth';
+          maxSkuSlots = 25;
+          showToast('B2B Growth Activated (25 SKUs)', `UTR ${fakeUtr} verified via bank credit match.`, 'success');
+        } else {
+          maxSkuSlots += 1;
+          showToast('+1 SKU Booster Unlocked', `UTR ${fakeUtr} verified! Capacity increased to ${maxSkuSlots} SKUs.`, 'success');
+        }
+        updateSlotMeters();
+        closeCheckoutModal();
+      }, 2000);
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSlotMeters();
+      renderSkuTable();
+      renderPriceChart();
+    });
+  </script>
+</body>
+</html>
